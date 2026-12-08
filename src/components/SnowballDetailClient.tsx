@@ -61,10 +61,11 @@ function SnowballDetailContent() {
   const [ticketSummary, setTicketSummary] = useState<TicketSummary | null>(null);
   const wasAuthenticatedRef = useRef<boolean>(false);
 
-  // S04 상태: 공유 복사 토스트, 흔들기 애니메이션, P04 모달
+  // S04 상태: 공유 복사 토스트, 흔들기 애니메이션, P04 모달, 편지 전문 모달
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState<boolean>(false);
   const [isP04Open, setIsP04Open] = useState<boolean>(false);
+  const [selectedLetter, setSelectedLetter] = useState<Letter | null>(null);
 
   // 무신사 팝업(로그인 완료 후 스노우볼 화면 진입 시 노출) 및 요정 오버레이 상태
   const [isMusinsaPopupOpen, setIsMusinsaPopupOpen] = useState<boolean>(false);
@@ -206,6 +207,21 @@ function SnowballDetailContent() {
       window.removeEventListener("santa-auth-changed", handleAuthChange);
     };
   }, [loadData]);
+
+  // ESC 키로 모달 닫기 (편지 전문 모달이 열려 있으면 전문 모달만 닫아 편지 목록으로 복귀)
+  useEffect(() => {
+    if (!selectedLetter && !isP04Open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (selectedLetter) {
+        setSelectedLetter(null);
+      } else if (isP04Open) {
+        setIsP04Open(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedLetter, isP04Open]);
 
   const mySnowball = authState?.snowball ?? null;
   const isOwner = Boolean(
@@ -787,19 +803,19 @@ function SnowballDetailContent() {
                       );
 
                       return isCampaignOpenDateReached() ? (
-                        <Link
+                        <button
                           key={item.id}
-                          href="/open"
-                          onClick={() => setIsP04Open(false)}
+                          type="button"
+                          onClick={() => setSelectedLetter(item)}
                           style={{
                             backgroundColor: levelInfo.letterCardBgHex,
                             fontFamily:
                               '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
                           }}
-                          className="block p-3.5 rounded-2xl border border-[#2C2F63]/15 text-[#2C2F63] text-left shadow-sm transition hover:brightness-[0.98]"
+                          className="w-full block p-3.5 rounded-2xl border border-[#2C2F63]/15 text-[#2C2F63] text-left shadow-sm transition hover:brightness-[0.98] active:scale-[0.99] cursor-pointer"
                         >
                           {cardInner}
-                        </Link>
+                        </button>
                       ) : (
                         <div
                           key={item.id}
@@ -817,15 +833,6 @@ function SnowballDetailContent() {
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-[#2C2F63]/15 flex flex-col gap-2">
-                    {isCampaignOpenDateReached() && (
-                      <Link
-                        href="/open"
-                        onClick={() => setIsP04Open(false)}
-                        className="w-full py-2.5 rounded-xl bg-white/90 text-[#2C2F63] text-xs font-extrabold text-center shadow-xs"
-                      >
-                        편지 전문 열람 화면으로 이동 →
-                      </Link>
-                    )}
                     <button
                       type="button"
                       onClick={() => setIsP04Open(false)}
@@ -836,6 +843,86 @@ function SnowballDetailContent() {
                   </div>
                 </>
               )}
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* ====================================================================
+          편지 전문 읽기 모달 (페이지 이동 없이 P04 편지 목록 위에서 바로 열림)
+          - 닫기 버튼 / 바깥 영역 클릭 / ESC 키로 닫으면 편지 목록으로 복귀
+         ==================================================================== */}
+      {selectedLetter &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="편지 전문 보기"
+            onClick={() => setSelectedLetter(null)}
+          >
+            <div
+              style={{
+                backgroundColor: levelInfo.letterCardBgHex,
+                fontFamily:
+                  '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
+              }}
+              className="relative w-full max-w-[350px] max-h-[85vh] rounded-3xl border-2 border-white/80 p-5 text-[#2C2F63] shadow-2xl flex flex-col break-keep"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* 모달 헤더: 보낸 사람 + 날짜 + 닫기 버튼 */}
+              <div className="flex items-center justify-between border-b border-[#2C2F63]/15 pb-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-base shadow-xs">
+                    💌
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#2C2F63] truncate">
+                      from.{selectedLetter.sender_name}
+                    </p>
+                    <p className="text-[11px] font-normal text-[#2C2F63]/70">
+                      {selectedLetter.created_at
+                        ? `${new Date(
+                            selectedLetter.created_at
+                          ).toLocaleDateString("ko-KR", {
+                            month: "numeric",
+                            day: "numeric",
+                          })} 도착한 편지`
+                        : "도착한 편지"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLetter(null)}
+                  aria-label="편지 전문 닫기"
+                  className="shrink-0 rounded-full px-2 py-1 text-xs font-extrabold text-[#2C2F63]/75 hover:bg-[#2C2F63]/10 hover:text-[#2C2F63]"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* 편지 본문 */}
+              <div className="my-4 max-h-[46vh] min-h-[120px] overflow-y-auto rounded-2xl border border-[#2C2F63]/10 bg-white/85 p-4 shadow-inner">
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed font-normal text-[#2C2F63]">
+                  {selectedLetter.content}
+                </p>
+              </div>
+
+              {/* 수신자 표기 */}
+              <p className="mb-4 text-right text-xs font-bold text-[#2C2F63]/85">
+                To. {targetSnowball.nickname} 🎄
+              </p>
+
+              {/* 하단 닫기 버튼 (닫기 시 편지 목록으로 복귀) */}
+              <button
+                type="button"
+                onClick={() => setSelectedLetter(null)}
+                className="w-full py-3 rounded-xl bg-[#2C2F63] hover:bg-[#222552] text-white text-xs font-extrabold shadow-md transition-colors"
+              >
+                목록으로 돌아가기
+              </button>
             </div>
           </div>,
           document.body

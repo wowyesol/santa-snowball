@@ -63,7 +63,6 @@ const SUB_ROUTES = new Set([
   "/referrals",
   "/verify",
   "/gemini-verify",
-  "/open",
   "/result",
   "/guide",
 ]);

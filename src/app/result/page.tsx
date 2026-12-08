@@ -298,7 +298,7 @@ function ResultPageContent() {
               </p>
 
               <Link
-                href="/open"
+                href="/"
                 className="mt-5 inline-flex items-center justify-center rounded-full border border-slate-300 bg-white px-5 py-2.5 text-xs font-extrabold text-slate-800 shadow-xs transition hover:bg-slate-50"
               >
                 내 스노우볼 다시 보기
