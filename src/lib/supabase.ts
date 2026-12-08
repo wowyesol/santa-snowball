@@ -235,12 +235,25 @@ export interface TicketSummary {
  * ========================================================================== */
 
 /**
- * 12월 1일 편지 공개일 오픈 여부 확인 함수 (한국 표준시 KST 기준: 2026-12-01T00:00:00+09:00)
- * 편지 공개일 이전에는 편지 원문 열람(/open 및 P04 원문)을 차단합니다.
+ * [원본 복구용 백업 기록]
+ * - 수정 전 원래 편지 공개 기준일: "2026-12-01T00:00:00+09:00" (isLetterOpenDateReached 에서 now >= openDate 비교)
+ * - 수정 전 원래 상태: LETTER_OPEN_OVERRIDE 미적용 (2026-12-01 00:00 KST 이전에는 /open 리다이렉트 및 P04 블러 잠금)
+ * - 원래대로 잠금 복구 시 아래 LETTER_OPEN_OVERRIDE 값을 false 로 변경하세요.
+ */
+export const ORIGINAL_LETTER_OPEN_DATE_ISO = "2026-12-01T00:00:00+09:00";
+export const LETTER_OPEN_OVERRIDE = true;
+
+/**
+ * 편지 공개일 오픈 여부 확인 함수
+ * - 현재 LETTER_OPEN_OVERRIDE = true 적용으로 기기 날짜/시간과 무관하게 즉시 편지 열람 가능
+ * - 원래 날짜 제한(2026-12-01T00:00:00+09:00)으로 되돌리려면 LETTER_OPEN_OVERRIDE를 false로 변경
  */
 export function isLetterOpenDateReached(): boolean {
+  if (LETTER_OPEN_OVERRIDE) {
+    return true;
+  }
   const now = new Date();
-  const openDate = new Date("2026-12-01T00:00:00+09:00");
+  const openDate = new Date(ORIGINAL_LETTER_OPEN_DATE_ISO);
   return now.getTime() >= openDate.getTime();
 }
 

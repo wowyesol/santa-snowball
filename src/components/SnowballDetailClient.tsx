@@ -636,7 +636,9 @@ function SnowballDetailContent() {
 
                   <div className="mt-1.5 mb-3 flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-[#2C2F63]/75 break-keep">
                     <span className="leading-snug">
-                      12월 1일에 {withSubjectParticle(targetSnowball.nickname)} 열어볼 수 있어요 · 보낸 사람 닉네임은 공개돼요
+                      {isCampaignOpenDateReached()
+                        ? `지금 바로 ${withSubjectParticle(targetSnowball.nickname)} 열어볼 수 있어요 · 보낸 사람 닉네임은 공개돼요`
+                        : `12월 1일에 ${withSubjectParticle(targetSnowball.nickname)} 열어볼 수 있어요 · 보낸 사람 닉네임은 공개돼요`}
                     </span>
                     <span className="font-mono font-extrabold text-[#2C2F63] shrink-0">
                       {letterContent.trim().length} / 200자 (최소 15자)
@@ -724,58 +726,94 @@ function SnowballDetailContent() {
                     }}
                     className="mb-3 text-left text-xs font-medium text-[#2C2F63]"
                   >
-                    편지는 12월 1일에 공개 돼요
+                    {isCampaignOpenDateReached()
+                      ? "편지가 공개되었어요! 카드를 눌러 크게 읽을 수도 있어요"
+                      : "편지는 12월 1일에 공개 돼요"}
                   </p>
 
                   <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                    {letters.map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          backgroundColor: levelInfo.letterCardBgHex,
-                          fontFamily:
-                            '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
-                        }}
-                        className="p-3.5 rounded-2xl border border-[#2C2F63]/15 text-[#2C2F63] text-left shadow-sm"
-                      >
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span
-                            style={{
-                              fontFamily:
-                                '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
-                            }}
-                            className="text-xs font-medium text-[#2C2F63]"
-                          >
-                            from.{item.sender_name}
-                          </span>
-                          <span
-                            style={{
-                              fontFamily:
-                                '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
-                            }}
-                            className="text-[10px] font-normal text-[#2C2F63]/70"
-                          >
-                            {item.created_at
-                              ? new Date(item.created_at).toLocaleDateString(
-                                  "ko-KR",
-                                  { month: "numeric", day: "numeric" }
-                                )
-                              : ""}
-                          </span>
-                        </div>
-                        {/* 12월 1일 공개 전까지 편지 원문 스포일러 원천 차단 (고정 마스킹 + 짙은 남색 #2C2F63 블러 처리) */}
-                        <p
+                    {letters.map((item) => {
+                      const cardInner = (
+                        <>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span
+                              style={{
+                                fontFamily:
+                                  '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
+                              }}
+                              className="text-xs font-medium text-[#2C2F63]"
+                            >
+                              from.{item.sender_name}
+                            </span>
+                            <span
+                              style={{
+                                fontFamily:
+                                  '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
+                              }}
+                              className="text-[10px] font-normal text-[#2C2F63]/70"
+                            >
+                              {item.created_at
+                                ? new Date(item.created_at).toLocaleDateString(
+                                    "ko-KR",
+                                    { month: "numeric", day: "numeric" }
+                                  )
+                                : ""}
+                            </span>
+                          </div>
+                          {/* 편지 공개 상태에서는 실제 편지 본문(item.content)을 블러 없이 즉시 표시하고, 비공개 복구 시에만 기존 마스킹+블러 유지 */}
+                          {isCampaignOpenDateReached() ? (
+                            <p
+                              style={{
+                                fontFamily:
+                                  '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
+                              }}
+                              className="whitespace-pre-wrap break-words text-xs font-normal text-[#2C2F63] leading-relaxed"
+                            >
+                              {item.content}
+                            </p>
+                          ) : (
+                            <p
+                              style={{
+                                fontFamily:
+                                  '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
+                              }}
+                              className="text-xs font-normal text-[#2C2F63]/75 leading-relaxed blur-[6px] select-none pointer-events-none"
+                              aria-hidden="true"
+                            >
+                              12월 1일에 공개되는 비밀 크리스마스 메시지입니다. 조금만 기다려 주세요!
+                            </p>
+                          )}
+                        </>
+                      );
+
+                      return isCampaignOpenDateReached() ? (
+                        <Link
+                          key={item.id}
+                          href="/open"
+                          onClick={() => setIsP04Open(false)}
                           style={{
+                            backgroundColor: levelInfo.letterCardBgHex,
                             fontFamily:
                               '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
                           }}
-                          className="text-xs font-normal text-[#2C2F63]/75 leading-relaxed blur-[6px] select-none pointer-events-none"
-                          aria-hidden="true"
+                          className="block p-3.5 rounded-2xl border border-[#2C2F63]/15 text-[#2C2F63] text-left shadow-sm transition hover:brightness-[0.98]"
                         >
-                          12월 1일에 공개되는 비밀 크리스마스 메시지입니다. 조금만 기다려 주세요!
-                        </p>
-                      </div>
-                    ))}
+                          {cardInner}
+                        </Link>
+                      ) : (
+                        <div
+                          key={item.id}
+                          style={{
+                            backgroundColor: levelInfo.letterCardBgHex,
+                            fontFamily:
+                              '"Gowun Dodum", "CookieRun-Bold", \'ONE-Mobile-POP\', sans-serif',
+                          }}
+                          className="p-3.5 rounded-2xl border border-[#2C2F63]/15 text-[#2C2F63] text-left shadow-sm"
+                        >
+                          {cardInner}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-[#2C2F63]/15 flex flex-col gap-2">
